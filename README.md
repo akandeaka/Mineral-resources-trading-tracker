@@ -89,4 +89,42 @@ Record weight in **kg, lb (pounds), or tonne**:
 
 ---
 
-## 🏗️ Technical Architecture
+## 💵 Advances (Supplier Credit)
+
+Track money given to suppliers **in advance** to buy materials for you.
+
+### How it works
+1. Go to the **Advances** tab → record: date, supplier, location, intended mineral, amount given.
+2. When you later record a **purchase** from that supplier, use the **Payment Source** dropdown on the purchase form to select the advance.
+3. The purchase's **Purchase Cost** draws down the advance. The **Advance Balance After** field previews the remaining balance.
+4. The **Advance Ledger** shows: Given / Supplied / Outstanding, with a progress bar and status badge (Open / Partial / Fully Supplied).
+5. **Suppliers tab** shows each supplier's total Advance Outstanding.
+6. **Dashboard** shows a stat card + a smart insight when advances are outstanding.
+7. **Exported reports** include an Advances section and per-advance detail.
+
+### Rules
+- One purchase draws from **one** advance (selected via dropdown).
+- Only **Purchase Cost** (not transport/labour/etc.) draws down the advance.
+- The purchase cannot exceed the advance's outstanding balance (validated on save).
+- Deleting an advance unlinks its purchases (advanceId cleared) — it does not delete the purchases.
+
+---
+
+## 🧪 Dressed vs Undressed Materials
+
+Every purchase now carries a **Material State**:
+
+- **Undressed (raw)** — default. No grade % required. Shown with a yellow badge.
+- **Dressed (processed)** — requires a **Grade %** (0–100). Shown with a cyan badge, e.g. `72%`.
+
+The existing **Grade / Purity (text)** field remains for free-text labels (e.g. "Premium"). For dressed items the badge shows `72% · Premium` if both are set.
+
+### Where the split appears
+- **Purchase table** — State column shows the badge.
+- **Inventory** — grouped by mineral + state, quantities normalized to **kg**.
+- **Dashboard → Dressed vs Undressed Stock** — per mineral: undressed kg, dressed kg, average grade %.
+- **Sales portal** — batch checklist and cart show the state badge + grade %.
+- **Reports** — includes a "Stock by State" section.
+
+### Backward compatibility
+Old purchases are migrated automatically to `state: "undressed"`, `gradePct: null`, `advanceId: null`. No data loss.
