@@ -1,4 +1,4 @@
-const CACHE = 'mrt-v97';
+const CACHE = 'mrt-v98';
 const ASSETS = [
   './',
   './index.html',
