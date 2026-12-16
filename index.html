@@ -87,7 +87,6 @@
   .badge.instock { background: rgba(34,197,94,0.2); color: var(--green); }
   .badge.sold { background: rgba(148,163,184,0.2); color: var(--muted); }
   .badge.partial { background: rgba(234,179,8,0.2); color: var(--yellow); }
-  /* === NEW === */
   .badge.dressed { background: rgba(34,211,238,0.2); color: var(--accent); }
   .badge.undressed { background: rgba(234,179,8,0.2); color: var(--yellow); }
   .badge.advance-open { background: rgba(234,179,8,0.2); color: var(--yellow); }
@@ -177,7 +176,6 @@
   }
   #idleWarning h2 { color: var(--yellow); }
 
-  /* === NEW === */
   .advance-balance-bar {
     height: 8px; background: var(--card2); border-radius: 999px; overflow: hidden;
     margin-top: 4px;
@@ -195,7 +193,7 @@
   <div class="modal">
     <h2>⚠️ Session Expiring</h2>
     <p style="margin: 15px 0; color: var(--muted);">You have been inactive. To protect your business data, you will be logged out in:</p>
-    <h1 id="idleCountdown" style="color: var(--red); font-size: 2.5rem; margin-bottom: 15px;">60</h1>
+    <h1 id="idleCountdown" style="color: var(--red); font-size: 2.5rem; margin-bottom: 15px;">10</h1>
     <button class="btn-primary" onclick="resetInactivityTimer()" style="width: 100%;">I'm Still Here</button>
   </div>
 </div>
@@ -250,7 +248,6 @@
   <div class="tab" data-tab="inventory">📦 Inventory</div>
   <div class="tab" data-tab="minerals">🧾 By Mineral</div>
   <div class="tab" data-tab="suppliers">👤 Suppliers & Buyers</div>
-  <!-- === NEW === -->
   <div class="tab" data-tab="advances">💵 Advances</div>
   <div class="tab" data-tab="market">🌍 Global Market</div>
   <div class="tab" data-tab="data">⚙️ Data</div>
@@ -312,7 +309,6 @@
     </table>
   </div>
 
-  <!-- === NEW: Dressed vs Undressed summary === -->
   <h2>🧪 Dressed vs Undressed Stock</h2>
   <div class="card scroll">
     <table id="dashDressTable">
@@ -353,7 +349,6 @@
       <div><label>Location</label><input type="text" id="pLocation" placeholder="e.g. Jos" /></div>
     </div>
 
-    <!-- === NEW: State + Grade % row === -->
     <div class="row" style="margin-top:8px">
       <div>
         <label>Material State</label>
@@ -382,7 +377,6 @@
       <div><label>Purchase Cost (₦)</label><input type="number" id="pCost" step="0.01" placeholder="0" /></div>
     </div>
 
-    <!-- === NEW: Payment Source (advance dropdown) === -->
     <div class="row" style="margin-top:8px">
       <div style="flex:2;">
         <label>Payment Source</label>
@@ -548,7 +542,6 @@
   </div>
 </div>
 
-<!-- === NEW: ADVANCES TAB === -->
 <div id="advances" class="panel">
   <div class="card">
     <h2 id="advanceFormTitle">Record Advance Payment</h2>
@@ -714,7 +707,6 @@ catch (e) { console.warn('Offline persistence:', e.code); }
 /* ============================================================
    GLOBAL STATE
 ============================================================ */
-/* === NEW: advances array added === */
 let db = { purchases: [], advances: [] };
 let currentUser = null;
 let saveTimer = null;
@@ -742,13 +734,11 @@ function resetInactivityTimer() {
     if (!currentUser) return;
 
     if (WARNING_GRACE_MS <= 0) {
-      // Immediate logout — no warning
       toast('Session expired due to inactivity. Logging out...');
       signOut(auth);
       return;
     }
 
-    // Optional short warning grace period
     document.getElementById('idleWarning').style.display = 'flex';
     let msLeft = WARNING_GRACE_MS;
     document.getElementById('idleCountdown').textContent = Math.ceil(msLeft / 1000);
@@ -765,12 +755,10 @@ function resetInactivityTimer() {
   }, IDLE_LIMIT_MS);
 }
 
-/* Track user activity — any of these resets the 5-minute timer */
 ['mousemove', 'keydown', 'click', 'scroll', 'touchstart', 'pointerdown', 'input', 'change'].forEach(evt => {
   window.addEventListener(evt, resetInactivityTimer, true);
 });
 
-/* Also reset when the tab becomes visible again (user came back) */
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && currentUser) {
     resetInactivityTimer();
@@ -809,7 +797,6 @@ function updateMineralPreview(selectId, imgId) {
 }
 window.updateMineralPreview = updateMineralPreview;
 
-/* === NEW: escape HTML for safe innerHTML === */
 function esc(s) {
   if (s === null || s === undefined) return '';
   return String(s).replace(/[&<>"']/g, m => ({
@@ -817,7 +804,6 @@ function esc(s) {
   }[m]));
 }
 
-/* === NEW: grade/state label helper === */
 function stateBadge(p) {
   if (p.state === 'dressed') {
     const pct = (p.gradePct !== null && p.gradePct !== undefined && p.gradePct !== '')
@@ -835,9 +821,7 @@ function gradeLabel(p) {
   return ['Undressed', p.grade].filter(Boolean).join(' · ');
 }
 
-/* === NEW: advance helpers === */
 function advanceSupplied(adv) {
-  // sum of purchaseCost of purchases linked to this advance
   return db.purchases
     .filter(p => p.advanceId === adv.id)
     .reduce((s, p) => s + (p.purchaseCost || 0), 0);
@@ -1043,7 +1027,6 @@ function migrateData(p) {
   if (!p.unit) p.unit = 'kg';
   if (!p.qtyKg) p.qtyKg = p.qty || 0;
   if (!p.grade) p.grade = '—';
-  /* === NEW === */
   if (!p.state) p.state = 'undressed';
   if (p.gradePct === undefined) p.gradePct = null;
   if (p.advanceId === undefined) p.advanceId = null;
@@ -1081,7 +1064,6 @@ async function loadFromCloud() {
     if (snap.exists()) {
       db = snap.data();
       if (!db.purchases) db.purchases = [];
-      /* === NEW === */
       if (!db.advances) db.advances = [];
       db.purchases = db.purchases.map(migrateData);
       db.advances = db.advances.map(migrateAdvance);
@@ -1149,7 +1131,6 @@ document.querySelectorAll('.tab').forEach(tab => {
     if (tab.dataset.tab === 'suppliers') renderSuppliersBuyers();
     if (tab.dataset.tab === 'purchases') renderPurchases();
     if (tab.dataset.tab === 'sales') renderSalesPortal();
-    /* === NEW === */
     if (tab.dataset.tab === 'advances') renderAdvances();
   });
 });
@@ -1204,30 +1185,25 @@ function recalcForm(type) {
   if (type === 'sale') recalcSaleForm();
 }
 
-/* === NEW: toggle gradePct visibility === */
 function toggleGradePct() {
   const state = document.getElementById('pState').value;
   document.getElementById('gradePctWrap').style.display = state === 'dressed' ? 'block' : 'none';
 }
 window.toggleGradePct = toggleGradePct;
 
-/* === NEW: populate advance dropdown === */
 function populateAdvanceDropdown() {
   const sel = document.getElementById('pAdvanceId');
   const current = sel.value;
   sel.innerHTML = '<option value="">Cash / Own Funds</option>';
-  // list open or partial advances
   db.advances
     .filter(a => advanceStatus(a) !== 'done')
     .sort((a,b) => a.date.localeCompare(b.date))
     .forEach(a => {
-      const out = advanceOutstanding(a);
       const opt = document.createElement('option');
       opt.value = a.id;
       opt.textContent = `${advanceLabel(a)}`;
       sel.appendChild(opt);
     });
-  // restore selection if still valid
   if (current && [...sel.options].some(o => o.value === current)) sel.value = current;
   updateAdvanceAfterPreview();
 }
@@ -1251,7 +1227,6 @@ function updateAdvanceAfterPreview() {
   if (el) el.addEventListener('input', recalcPurchase);
 });
 document.getElementById('pUnit').addEventListener('change', recalcPurchase);
-/* === NEW === */
 document.getElementById('pAdvanceId').addEventListener('change', updateAdvanceAfterPreview);
 
 function recalcPurchase() {
@@ -1313,7 +1288,6 @@ function editPurchase(id) {
   document.getElementById('cProcessing').value = p.costs.processing || 0;
   document.getElementById('cMisc').value = p.costs.misc || 0;
   document.getElementById('pNotes').value = p.notes || '';
-  /* === NEW === */
   document.getElementById('pState').value = p.state || 'undressed';
   document.getElementById('pGradePct').value = (p.gradePct !== null && p.gradePct !== undefined) ? p.gradePct : '';
   toggleGradePct();
@@ -1342,7 +1316,6 @@ function addPurchase() {
   const qty = parseFloat(document.getElementById('pQty').value) || 0;
   const unit = document.getElementById('pUnit').value;
   const purchaseCost = parseFloat(document.getElementById('pCost').value) || 0;
-  /* === NEW === */
   const state = document.getElementById('pState').value;
   const gradePctRaw = document.getElementById('pGradePct').value;
   const gradePct = state === 'dressed' ? (parseFloat(gradePctRaw) || null) : null;
@@ -1350,13 +1323,11 @@ function addPurchase() {
 
   if (!qty) return toast('Enter quantity');
   if (!purchaseCost) return toast('Enter purchase cost');
-  /* === NEW: validate dressed gradePct === */
   if (state === 'dressed') {
     if (gradePct === null || isNaN(gradePct) || gradePct < 0 || gradePct > 100) {
       return toast('Dressed material requires a Grade % between 0 and 100');
     }
   }
-  /* === NEW: validate advance balance === */
   if (advanceId) {
     const adv = db.advances.find(a => a.id === advanceId);
     if (!adv) return toast('Selected advance not found');
@@ -1384,7 +1355,6 @@ function addPurchase() {
       p.purchaseCost = purchaseCost; p.costs = costs; p.customExpenses = customExpenses;
       p.totalCost = totalCost; p.costPerUnit = totalCost / qty;
       p.notes = document.getElementById('pNotes').value.trim();
-      /* === NEW === */
       p.state = state; p.gradePct = gradePct; p.advanceId = advanceId;
     }
     toast('Purchase updated');
@@ -1393,7 +1363,6 @@ function addPurchase() {
       id: uid(), date, mineral, grade, supplier, location, qty, unit, qtyKg: toKg(qty, unit),
       purchaseCost, costs, customExpenses, totalCost, costPerUnit: totalCost / qty,
       sales: [], notes: document.getElementById('pNotes').value.trim(),
-      /* === NEW === */
       state, gradePct, advanceId
     });
     toast('Purchase saved');
@@ -1416,7 +1385,7 @@ function deletePurchase(id) {
 }
 
 /* ============================================================
-   ADVANCES LOGIC === NEW ===
+   ADVANCES LOGIC
 ============================================================ */
 function saveAdvance() {
   const editId = document.getElementById('advEditId').value;
@@ -1800,7 +1769,6 @@ function renderPurchases() {
   rows.forEach(p => {
     const rem = remainingQty(p);
     const status = rem <= 0.0001 ? '<span class="badge sold">Sold Out</span>' : (rem === p.qty ? '<span class="badge instock">In Stock</span>' : '<span class="badge partial">Partial</span>');
-    /* === NEW: advance column === */
     let advCell = '—';
     if (p.advanceId) {
       const a = db.advances.find(x => x.id === p.advanceId);
@@ -1827,7 +1795,7 @@ function renderPurchases() {
 }
 
 /* ============================================================
-   RENDER INVENTORY  — UNIT-NORMALIZED (kg) + STATE SPLIT
+   RENDER INVENTORY — kg-normalized + state split
 ============================================================ */
 function renderInventory() {
   const open = db.purchases.filter(p => remainingQty(p) > 0.0001);
@@ -1838,7 +1806,6 @@ function renderInventory() {
     <div class="stat"><div class="label">Stock Value (₦)</div><div class="value">₦${fmtInt(totalInvested)}</div></div>
   `;
 
-  /* === PATCHED: group by mineral + state (kg-normalized) === */
   const byKey = {};
   open.forEach(p => {
     const rem = remainingQty(p);
@@ -1873,7 +1840,7 @@ function renderInventory() {
 }
 
 /* ============================================================
-   RENDER BY MINERAL  — UNIT-NORMALIZED (kg)
+   RENDER BY MINERAL — kg-normalized
 ============================================================ */
 function renderMineralsSummary() {
   const map = {};
@@ -1912,7 +1879,7 @@ function renderMineralsSummary() {
 }
 
 /* ============================================================
-   RENDER SUPPLIERS & BUYERS  — ADVANCE OUTSTANDING ADDED
+   RENDER SUPPLIERS & BUYERS
 ============================================================ */
 function renderSuppliersBuyers() {
   const supp = {};
@@ -1922,7 +1889,6 @@ function renderSuppliersBuyers() {
     supp[p.supplier].count++;
     supp[p.supplier].cost += p.totalCost;
   });
-  /* === NEW: fold advance outstanding into supplier rows === */
   db.advances.forEach(a => {
     const out = advanceOutstanding(a);
     if (!supp[a.supplier]) supp[a.supplier] = { count: 0, cost: 0, advanceOut: 0 };
@@ -2013,7 +1979,6 @@ function aggregate(start, end) {
   purchases.forEach(p => { transportCost += (p.costs.transport||0); labourCost += (p.costs.labour||0); });
   allSales.forEach(x => { transportCost += (x.sale.costs.transport||0); labourCost += (x.sale.costs.labour||0); });
 
-  /* === NEW: advance metrics for the period === */
   const advancesInPeriod = db.advances.filter(a => inRange(a.date, start, end));
   const advancesGiven = advancesInPeriod.reduce((s, a) => s + a.amountGiven, 0);
   const advancesSupplied = advancesInPeriod.reduce((s, a) => s + advanceSupplied(a), 0);
@@ -2033,7 +1998,6 @@ function renderDashboard() {
     <div class="stat"><div class="label">Net Profit</div><div class="value ${a.profit >= 0 ? 'pos' : 'neg'}">₦${fmtInt(a.profit)}</div></div>
     <div class="stat"><div class="label">Invested</div><div class="value">₦${fmtInt(a.totalInvested)}</div></div>
     <div class="stat"><div class="label">Sales Count</div><div class="value">${a.salesCount}</div></div>
-    <!-- === NEW: advance stat card === -->
     <div class="stat"><div class="label">Advances Outstanding</div><div class="value ${a.advancesOutstanding > 0 ? 'neg' : ''}">₦${fmtInt(a.advancesOutstanding)}</div></div>
   `;
 
@@ -2081,7 +2045,6 @@ function renderDashboard() {
     `).join('');
   }
 
-  /* === NEW: Dressed vs Undressed table === */
   const dressMap = {};
   db.purchases.filter(p => remainingQty(p) > 0.0001).forEach(p => {
     const remKg = toKg(remainingQty(p), p.unit);
@@ -2182,7 +2145,6 @@ function renderDashboard() {
     }
   }
 
-  /* === NEW: advance insight === */
   if (a.advancesOutstanding > 0) {
     const openCount = db.advances.filter(x => advanceStatus(x) !== 'done').length;
     insightsHtml += `<div class="insight-box warning"><h4>💵 Outstanding Advances</h4><p>You have <strong>₦${fmtInt(a.advancesOutstanding)}</strong> in advances not yet matched by delivered materials across <strong>${openCount}</strong> supplier(s). Follow up to receive the remaining materials or a refund.</p></div>`;
@@ -2217,7 +2179,6 @@ function exportReport() {
   report += `--- EXPENSE RISK ---\n`;
   report += `Total Transport: ₦${fmtInt(a.transportCost)}\n`;
   report += `Total Labour: ₦${fmtInt(a.labourCost)}\n\n`;
-  /* === NEW: advances section === */
   report += `--- ADVANCES (period) ---\n`;
   report += `Advances Given: ₦${fmtInt(a.advancesGiven)}\n`;
   report += `Materials Supplied Against Advances: ₦${fmtInt(a.advancesSupplied)}\n`;
@@ -2230,7 +2191,6 @@ function exportReport() {
       report += `  - ${x.date} | ${x.supplier} | ${x.location || '—'} | ${x.mineral} | Given ₦${fmtInt(x.amountGiven)} | Supplied ₦${fmtInt(sup)} | Outstanding ₦${fmtInt(out)}\n`;
     });
   }
-  /* === NEW: dressed/undressed stock section === */
   report += `\n--- STOCK BY STATE (current) ---\n`;
   const dressMap = {};
   db.purchases.filter(p => remainingQty(p) > 0.0001).forEach(p => {
@@ -2317,10 +2277,9 @@ function importData(evt) {
 function renderAll() {
   renderPurchases(); renderSalesPortal(); renderInventory();
   renderMineralsSummary(); renderSuppliersBuyers(); renderDashboard();
-  renderAdvances(); /* === NEW === */
+  renderAdvances();
 }
 
-/* === NEW: export advance functions === */
 window.addPurchase = addPurchase;
 window.editPurchase = editPurchase;
 window.clearPurchaseForm = clearPurchaseForm;
