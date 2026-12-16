@@ -1,4 +1,4 @@
-const CACHE = 'mrt-v96';
+const CACHE = 'mrt-v97';
 const ASSETS = [
   './',
   './index.html',
@@ -21,10 +21,7 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-  // Skip non-GET requests (POST, etc.)
   if (e.request.method !== 'GET') return;
-
-  // Skip Firebase API calls — they must go to network
   const url = e.request.url;
   if (url.includes('firestore.googleapis.com') ||
       url.includes('identitytoolkit.googleapis.com') ||
@@ -32,11 +29,9 @@ self.addEventListener('fetch', e => {
       url.includes('gstatic.com/firebasejs')) {
     return;
   }
-
   e.respondWith(
     caches.match(e.request).then(cached => {
       return cached || fetch(e.request).then(res => {
-        // Cache only same-origin or CDN assets (not opaque responses)
         if (res && res.status === 200 && res.type !== 'opaque') {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put(e.request, copy));
