@@ -722,39 +722,59 @@ let customExpenseCounters = { purchase: 0, sale: 0 };
 let currentSaleCart = []; 
 
 /* ============================================================
-   AUTO LOGOUT ON INACTIVITY
+   AUTO LOGOUT ON INACTIVITY (5 MINUTES — IMMEDIATE)
+   - Idle for 5 minutes → logged out immediately.
+   - If you want a short warning before logout, set
+     WARNING_GRACE_MS to e.g. 10000 (10s) and the modal will
+     show for that long, then log out. Set to 0 for instant.
 ============================================================ */
 let idleTimer, countdownInterval;
-const IDLE_LIMIT_MS = 3 * 60 * 1000; 
-const WARNING_TIME_MS = 60 * 1000;
+const IDLE_LIMIT_MS    = 5 * 60 * 1000;  // 5 minutes of idleness
+const WARNING_GRACE_MS = 0;              // 0 = log out immediately (no modal)
 
 function resetInactivityTimer() {
-  if (!currentUser) return; 
+  if (!currentUser) return;
   clearTimeout(idleTimer);
   clearInterval(countdownInterval);
   document.getElementById('idleWarning').style.display = 'none';
 
   idleTimer = setTimeout(() => {
-    if (currentUser) {
-      document.getElementById('idleWarning').style.display = 'flex';
-      let secondsLeft = 60;
-      document.getElementById('idleCountdown').textContent = secondsLeft;
-      countdownInterval = setInterval(() => {
-        secondsLeft--;
-        document.getElementById('idleCountdown').textContent = secondsLeft;
-        if (secondsLeft <= 0) {
-          clearInterval(countdownInterval);
-          document.getElementById('idleWarning').style.display = 'none';
-          toast('Session expired. Logging out...');
-          setTimeout(() => { signOut(auth); }, 1000);
-        }
-      }, 1000);
+    if (!currentUser) return;
+
+    if (WARNING_GRACE_MS <= 0) {
+      // Immediate logout — no warning
+      toast('Session expired due to inactivity. Logging out...');
+      signOut(auth);
+      return;
     }
+
+    // Optional short warning grace period
+    document.getElementById('idleWarning').style.display = 'flex';
+    let msLeft = WARNING_GRACE_MS;
+    document.getElementById('idleCountdown').textContent = Math.ceil(msLeft / 1000);
+    countdownInterval = setInterval(() => {
+      msLeft -= 1000;
+      document.getElementById('idleCountdown').textContent = Math.max(0, Math.ceil(msLeft / 1000));
+      if (msLeft <= 0) {
+        clearInterval(countdownInterval);
+        document.getElementById('idleWarning').style.display = 'none';
+        toast('Session expired due to inactivity. Logging out...');
+        signOut(auth);
+      }
+    }, 1000);
   }, IDLE_LIMIT_MS);
 }
 
-['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(evt => {
+/* Track user activity — any of these resets the 5-minute timer */
+['mousemove', 'keydown', 'click', 'scroll', 'touchstart', 'pointerdown', 'input', 'change'].forEach(evt => {
   window.addEventListener(evt, resetInactivityTimer, true);
+});
+
+/* Also reset when the tab becomes visible again (user came back) */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && currentUser) {
+    resetInactivityTimer();
+  }
 });
 
 /* ============================================================
